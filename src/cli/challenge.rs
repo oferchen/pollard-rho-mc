@@ -1,6 +1,6 @@
 use crate::cli::args::SearchParams;
 use num_bigint::BigUint;
-use num_traits::{Num, One};
+use num_traits::One;
 
 /// Variable bit-width target constructed from a challenge string and optional bit cap.
 #[derive(Debug, Clone)]
@@ -31,14 +31,14 @@ impl ChallengeInput {
 
     fn decode_string(raw: &str) -> BigUint {
         if let Some(hex) = raw.strip_prefix("0x").or_else(|| raw.strip_prefix("0X")) {
-            if !hex.is_empty() && hex.chars().all(|c| c.is_ascii_hexdigit()) {
-                if let Ok(v) = BigUint::from_str_radix(hex, 16) {
+            if hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+                if let Some(v) = BigUint::parse_bytes(hex.as_bytes(), 16) {
                     return v;
                 }
             }
         }
 
-        if raw.chars().all(|c| c.is_ascii_digit()) {
+        if raw.bytes().all(|b| b.is_ascii_digit()) {
             if let Some(v) = BigUint::parse_bytes(raw.as_bytes(), 10) {
                 return v;
             }

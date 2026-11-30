@@ -281,7 +281,7 @@ mod tests {
             let d64 = factorizer
                 .execute_for_modulus(&BigUint::from(8051u32), &SearchState::new())
                 .expect("u64 tier should split 8051");
-            assert!(d64 == BigUint::from(83u32) || d64 == BigUint::from(97u32));
+            assert!([BigUint::from(83u32), BigUint::from(97u32)].contains(&d64));
 
             let d_even64 = factorizer
                 .execute_for_modulus(&BigUint::from(140u32), &SearchState::new())

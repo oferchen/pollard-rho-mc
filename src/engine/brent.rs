@@ -157,7 +157,7 @@ mod tests {
         let d = walk
             .execute(&BigUint::from(1u32), &BigUint::from(2u32), &state)
             .expect("should factor 8051");
-        assert!(d == BigUint::from(83u32) || d == BigUint::from(97u32));
+        assert!([BigUint::from(83u32), BigUint::from(97u32)].contains(&d));
         assert!(state.should_abort());
         assert_eq!(monty.decode(&monty.one()), BigUint::from(1u32));
 
@@ -176,7 +176,7 @@ mod tests {
                     &SearchState::new(),
                 )
                 .expect("backtracking should split composite");
-            assert!(d_bt == BigUint::from(p) || d_bt == BigUint::from(q));
+            assert!([BigUint::from(p), BigUint::from(q)].contains(&d_bt));
         }
     }
 

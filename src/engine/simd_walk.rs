@@ -352,7 +352,7 @@ mod tests {
         let d = walk
             .execute([&c0, &c1], [&y0, &y1], &state)
             .expect("should factor 8051");
-        assert!(d == BigUint::from(83u32) || d == BigUint::from(97u32));
+        assert!([BigUint::from(83u32), BigUint::from(97u32)].contains(&d));
 
         let state_u64 = SearchState::new();
         let walk_u64 = SimdU64DualLaneWalk {
@@ -363,30 +363,32 @@ mod tests {
         let d_u64 = walk_u64
             .execute([1, 3], [2, 5], &state_u64)
             .expect("u64 walk should factor 8051");
-        assert!(d_u64 == BigUint::from(83u32) || d_u64 == BigUint::from(97u32));
+        assert!([BigUint::from(83u32), BigUint::from(97u32)].contains(&d_u64));
 
-        // Overshoot GcdResult::Modulus on 15 = 3 * 5 for both generic and specialized u64 walk
-        let std15 = StandardModContext::new(BigUint::from(15u32));
-        let walk15 = SimdDualLaneWalk {
-            arith: &std15,
-            batch_size: 128,
-            max_batches: 100,
-        };
-        let d15 = walk15
-            .execute([&c0, &c1], [&y0, &y1], &SearchState::new())
-            .unwrap();
-        assert!(d15 == BigUint::from(3u32) || d15 == BigUint::from(5u32));
+        // Overshoot GcdResult::Modulus on 91 = 7 * 13 and 143 = 11 * 13 for both generic and specialized u64 walk
+        for (target, p, q) in [(91u64, 7u32, 13u32), (143u64, 11u32, 13u32)] {
+            let std_ctx = StandardModContext::new(BigUint::from(target));
+            let walk_bt = SimdDualLaneWalk {
+                arith: &std_ctx,
+                batch_size: 128,
+                max_batches: 100,
+            };
+            let d_bt = walk_bt
+                .execute([&c0, &c0], [&y0, &y0], &SearchState::new())
+                .unwrap();
+            assert!([BigUint::from(p), BigUint::from(q)].contains(&d_bt));
 
-        let monty15 = MontyU64::try_new(15).unwrap();
-        let walk15_u64 = SimdU64DualLaneWalk {
-            arith: &monty15,
-            batch_size: 128,
-            max_batches: 100,
-        };
-        let d15_u64 = walk15_u64
-            .execute([1, 3], [2, 5], &SearchState::new())
-            .unwrap();
-        assert!(d15_u64 == BigUint::from(3u32) || d15_u64 == BigUint::from(5u32));
+            let monty_ctx = MontyU64::try_new(target).unwrap();
+            let walk_bt_u64 = SimdU64DualLaneWalk {
+                arith: &monty_ctx,
+                batch_size: 128,
+                max_batches: 100,
+            };
+            let d_bt_u64 = walk_bt_u64
+                .execute([1, 1], [2, 2], &SearchState::new())
+                .unwrap();
+            assert!([BigUint::from(p), BigUint::from(q)].contains(&d_bt_u64));
+        }
     }
 
     #[test]

@@ -11,7 +11,12 @@ pub struct BrentRhoWalk<'a, M: ModArithmetic> {
 }
 
 impl<'a, M: ModArithmetic> BrentRhoWalk<'a, M> {
-    pub fn execute(&self, c_seed: &BigUint, y0_seed: &BigUint, state: &SearchState) -> Option<BigUint> {
+    pub fn execute(
+        &self,
+        c_seed: &BigUint,
+        y0_seed: &BigUint,
+        state: &SearchState,
+    ) -> Option<BigUint> {
         let one = self.arith.one();
         let mut c = self.arith.encode(c_seed);
         let mut y = self.arith.encode(y0_seed);
@@ -165,7 +170,11 @@ mod tests {
                 max_batches: 100,
             };
             let d_bt = walk_bt
-                .execute(&BigUint::from(1u32), &BigUint::from(2u32), &SearchState::new())
+                .execute(
+                    &BigUint::from(1u32),
+                    &BigUint::from(2u32),
+                    &SearchState::new(),
+                )
                 .expect("backtracking should split composite");
             assert!(d_bt == BigUint::from(p) || d_bt == BigUint::from(q));
         }
@@ -183,7 +192,9 @@ mod tests {
             batch_size: 4,
             max_batches: 100,
         };
-        assert!(walk.execute(&BigUint::from(1u32), &BigUint::from(2u32), &pre_aborted).is_none());
+        assert!(walk
+            .execute(&BigUint::from(1u32), &BigUint::from(2u32), &pre_aborted)
+            .is_none());
 
         let capped_state = SearchState::new();
         let capped_walk = BrentRhoWalk {
@@ -191,7 +202,9 @@ mod tests {
             batch_size: 1,
             max_batches: 1,
         };
-        assert!(capped_walk.execute(&BigUint::from(1u32), &BigUint::from(2u32), &capped_state).is_none());
+        assert!(capped_walk
+            .execute(&BigUint::from(1u32), &BigUint::from(2u32), &capped_state)
+            .is_none());
         assert_eq!(capped_state.batches.load(Ordering::Relaxed), 1);
 
         let mid_state = SearchState::new();
@@ -207,7 +220,9 @@ mod tests {
             batch_size: 1,
             max_batches: 100,
         };
-        assert!(mid_walk.execute(&BigUint::from(1u32), &BigUint::from(2u32), &mid_state).is_none());
+        assert!(mid_walk
+            .execute(&BigUint::from(1u32), &BigUint::from(2u32), &mid_state)
+            .is_none());
 
         let prime_ctx = MontyU64::try_new(17).unwrap();
         let prime_state = SearchState::new();
@@ -216,6 +231,8 @@ mod tests {
             batch_size: 32,
             max_batches: 4,
         };
-        assert!(prime_walk.execute(&BigUint::from(1u32), &BigUint::from(2u32), &prime_state).is_none());
+        assert!(prime_walk
+            .execute(&BigUint::from(1u32), &BigUint::from(2u32), &prime_state)
+            .is_none());
     }
 }

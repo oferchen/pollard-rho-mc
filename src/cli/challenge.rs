@@ -32,7 +32,7 @@ impl ChallengeInput {
     fn decode_string(raw: &str) -> BigUint {
         if let Some(hex) = raw.strip_prefix("0x").or_else(|| raw.strip_prefix("0X")) {
             if !hex.is_empty() && hex.chars().all(|c| c.is_ascii_hexdigit()) {
-                if let Some(v) = BigUint::from_str_radix(hex, 16).ok() {
+                if let Ok(v) = BigUint::from_str_radix(hex, 16) {
                     return v;
                 }
             }

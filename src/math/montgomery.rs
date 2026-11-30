@@ -297,7 +297,10 @@ mod tests {
         assert_eq!(std_ctx.decode(&std_ctx.one()), BigUint::one());
         assert_eq!(monty.gcd_with_modulus(&monty.one()), GcdResult::One);
         assert_eq!(std_ctx.gcd_with_modulus(&std_ctx.one()), GcdResult::One);
-        assert_eq!(monty.gcd_with_modulus(&monty.encode(&BigUint::ZERO)), GcdResult::Modulus);
+        assert_eq!(
+            monty.gcd_with_modulus(&monty.encode(&BigUint::ZERO)),
+            GcdResult::Modulus
+        );
         assert_eq!(std_ctx.gcd_with_modulus(&BigUint::ZERO), GcdResult::Modulus);
         assert_eq!(
             monty.gcd_with_modulus(&monty.encode(&BigUint::from(6u32))),
@@ -319,22 +322,36 @@ mod tests {
                 let cm = monty.encode(&c_big);
                 let cs = std_ctx.encode(&c_big);
 
-                assert_eq!(monty.decode(&monty.poly_step(&xm, &cm)), std_ctx.decode(&std_ctx.poly_step(&xs, &cs)));
-                assert_eq!(monty.decode(&monty.mul_elems(&xm, &cm)), std_ctx.decode(&std_ctx.mul_elems(&xs, &cs)));
+                assert_eq!(
+                    monty.decode(&monty.poly_step(&xm, &cm)),
+                    std_ctx.decode(&std_ctx.poly_step(&xs, &cs))
+                );
+                assert_eq!(
+                    monty.decode(&monty.mul_elems(&xm, &cm)),
+                    std_ctx.decode(&std_ctx.mul_elems(&xs, &cs))
+                );
 
                 let diff_m = monty.abs_diff_elems(&xm, &cm);
                 let diff_rev = monty.abs_diff_elems(&cm, &xm);
                 assert_eq!(diff_m, diff_rev);
             }
         }
-        assert_eq!(std_ctx.abs_diff_elems(&BigUint::from(3u32), &BigUint::from(9u32)), BigUint::from(6u32));
-        assert_eq!(std_ctx.abs_diff_elems(&BigUint::from(9u32), &BigUint::from(3u32)), BigUint::from(6u32));
+        assert_eq!(
+            std_ctx.abs_diff_elems(&BigUint::from(3u32), &BigUint::from(9u32)),
+            BigUint::from(6u32)
+        );
+        assert_eq!(
+            std_ctx.abs_diff_elems(&BigUint::from(9u32), &BigUint::from(3u32)),
+            BigUint::from(6u32)
+        );
     }
 
     #[test]
     fn montgomery_supports_multi_limb_and_high_bit_carry_moduli() {
         // 3-limb modulus with top bit set in top limb to exercise top-limb carry propagation in redc_buf and poly_step
-        let n = (BigUint::from(u64::MAX - 58) << 128) + (BigUint::from(u64::MAX) << 64) + BigUint::from(u64::MAX);
+        let n = (BigUint::from(u64::MAX - 58) << 128)
+            + (BigUint::from(u64::MAX) << 64)
+            + BigUint::from(u64::MAX);
         let monty = MontgomeryContext::try_new(&n).expect("odd 192-bit modulus");
         let std_ctx = StandardModContext::new(n.clone());
 
@@ -350,8 +367,17 @@ mod tests {
         let bs = std_ctx.encode(&b);
         let cs = std_ctx.encode(&c);
 
-        assert_eq!(monty.decode(&monty.mul_elems(&am, &bm)), std_ctx.decode(&std_ctx.mul_elems(&as_, &bs)));
-        assert_eq!(monty.decode(&monty.poly_step(&am, &cm)), std_ctx.decode(&std_ctx.poly_step(&as_, &cs)));
-        assert_eq!(monty.abs_diff_elems(&am, &bm), monty.abs_diff_elems(&bm, &am));
+        assert_eq!(
+            monty.decode(&monty.mul_elems(&am, &bm)),
+            std_ctx.decode(&std_ctx.mul_elems(&as_, &bs))
+        );
+        assert_eq!(
+            monty.decode(&monty.poly_step(&am, &cm)),
+            std_ctx.decode(&std_ctx.poly_step(&as_, &cs))
+        );
+        assert_eq!(
+            monty.abs_diff_elems(&am, &bm),
+            monty.abs_diff_elems(&bm, &am)
+        );
     }
 }

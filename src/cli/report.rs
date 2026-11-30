@@ -125,7 +125,8 @@ mod tests {
         factors.insert(BigUint::from(3127u32), 1);
 
         let filter = MillerRabinFilter::new(4);
-        let zero_report = SearchReport::new(&input, &params_text, &factors, 5, true, Duration::ZERO);
+        let zero_report =
+            SearchReport::new(&input, &params_text, &factors, 5, true, Duration::ZERO);
         assert_eq!(zero_report.approx_steps, 1280);
         assert_eq!(zero_report.steps_per_sec, 0.0);
         let text = zero_report.render(&filter);
@@ -135,7 +136,14 @@ mod tests {
         let mut params_csv = params_text;
         params_csv.format = OutputFormat::Csv;
         params_csv.strategy = StrategyKind::Scalar;
-        let csv_report = SearchReport::new(&input, &params_csv, &factors, 5, false, Duration::from_millis(250));
+        let csv_report = SearchReport::new(
+            &input,
+            &params_csv,
+            &factors,
+            5,
+            false,
+            Duration::from_millis(250),
+        );
         assert_eq!(csv_report.approx_steps, 640);
         assert!(csv_report.steps_per_sec > 0.0);
         let csv = csv_report.render(&filter);

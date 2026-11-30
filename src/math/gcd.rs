@@ -92,11 +92,26 @@ mod tests {
     #[test]
     fn computes_gcd_across_zero_coprime_and_large_inputs() {
         assert_eq!(gcd_big(BigUint::ZERO, BigUint::ZERO), BigUint::ZERO);
-        assert_eq!(gcd_big(BigUint::ZERO, BigUint::from(42u32)), BigUint::from(42u32));
-        assert_eq!(gcd_big(BigUint::from(42u32), BigUint::ZERO), BigUint::from(42u32));
-        assert_eq!(gcd_big(BigUint::from(17u32), BigUint::from(31u32)), BigUint::from(1u32));
-        assert_eq!(gcd_big(BigUint::from(48u32), BigUint::from(18u32)), BigUint::from(6u32));
-        assert_eq!(gcd_big(BigUint::from(18u32), BigUint::from(48u32)), BigUint::from(6u32));
+        assert_eq!(
+            gcd_big(BigUint::ZERO, BigUint::from(42u32)),
+            BigUint::from(42u32)
+        );
+        assert_eq!(
+            gcd_big(BigUint::from(42u32), BigUint::ZERO),
+            BigUint::from(42u32)
+        );
+        assert_eq!(
+            gcd_big(BigUint::from(17u32), BigUint::from(31u32)),
+            BigUint::from(1u32)
+        );
+        assert_eq!(
+            gcd_big(BigUint::from(48u32), BigUint::from(18u32)),
+            BigUint::from(6u32)
+        );
+        assert_eq!(
+            gcd_big(BigUint::from(18u32), BigUint::from(48u32)),
+            BigUint::from(6u32)
+        );
 
         let shared = (BigUint::from(1u32) << 96) + BigUint::from(15u32);
         let a = &shared * BigUint::from(101u32);

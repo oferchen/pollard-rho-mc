@@ -41,9 +41,7 @@ impl OutputFormat {
         match raw.to_ascii_lowercase().as_str() {
             "text" => Ok(Self::Text),
             "csv" => Ok(Self::Csv),
-            other => Err(format!(
-                "invalid --format '{other}' (expected: text, csv)"
-            )),
+            other => Err(format!("invalid --format '{other}' (expected: text, csv)")),
         }
     }
 }
@@ -88,7 +86,9 @@ impl SearchParams {
                     bits = Some(parsed);
                 }
                 "--challenge" => {
-                    let v = iter.next().ok_or("--challenge requires a non-empty value")?;
+                    let v = iter
+                        .next()
+                        .ok_or("--challenge requires a non-empty value")?;
                     if v.is_empty() {
                         return Err("--challenge cannot be empty".to_string());
                     }
@@ -126,7 +126,8 @@ impl SearchParams {
                 }
                 "--seed" => {
                     let v = iter.next().ok_or("--seed requires a u64 value")?;
-                    seed = if let Some(hex) = v.strip_prefix("0x").or_else(|| v.strip_prefix("0X")) {
+                    seed = if let Some(hex) = v.strip_prefix("0x").or_else(|| v.strip_prefix("0X"))
+                    {
                         u64::from_str_radix(hex, 16)
                             .map_err(|_| format!("invalid hex --seed: '{v}'"))?
                     } else {
@@ -143,8 +144,8 @@ impl SearchParams {
             }
         }
 
-        let challenge =
-            challenge.ok_or_else(|| format!("missing required --challenge\n\n{}", Self::usage()))?;
+        let challenge = challenge
+            .ok_or_else(|| format!("missing required --challenge\n\n{}", Self::usage()))?;
 
         Ok(Self {
             bits,
@@ -258,16 +259,28 @@ mod tests {
             (&["bin", "--bits"], "--bits requires an integer"),
             (&["bin", "--bits", "abc"], "invalid --bits: 'abc'"),
             (&["bin", "--bits", "0"], "--bits must be >= 1"),
-            (&["bin", "--challenge"], "--challenge requires a non-empty value"),
+            (
+                &["bin", "--challenge"],
+                "--challenge requires a non-empty value",
+            ),
             (&["bin", "--challenge", ""], "--challenge cannot be empty"),
             (&["bin", "--workers"], "--workers requires an integer"),
             (&["bin", "--workers", "abc"], "invalid --workers: 'abc'"),
             (&["bin", "--workers", "0"], "--workers must be >= 1"),
             (&["bin", "--batch-size"], "--batch-size requires an integer"),
-            (&["bin", "--batch-size", "abc"], "invalid --batch-size: 'abc'"),
+            (
+                &["bin", "--batch-size", "abc"],
+                "invalid --batch-size: 'abc'",
+            ),
             (&["bin", "--batch-size", "0"], "--batch-size must be >= 1"),
-            (&["bin", "--max-batches"], "--max-batches requires an integer"),
-            (&["bin", "--max-batches", "abc"], "invalid --max-batches: 'abc'"),
+            (
+                &["bin", "--max-batches"],
+                "--max-batches requires an integer",
+            ),
+            (
+                &["bin", "--max-batches", "abc"],
+                "invalid --max-batches: 'abc'",
+            ),
             (&["bin", "--strategy"], "--strategy requires a value"),
             (&["bin", "--strategy", "bad"], "invalid --strategy 'bad'"),
             (&["bin", "--seed"], "--seed requires a u64 value"),

@@ -318,8 +318,14 @@ mod tests {
             let cb = BigUint::from(n_hi - 1);
             let cm = m_hi.encode(&cb);
             let cs = std_hi.encode(&cb);
-            assert_eq!(m_hi.decode(&m_hi.poly_step(&xm, &cm)), std_hi.decode(&std_hi.poly_step(&xs, &cs)));
-            assert_eq!(m_hi.decode(&m_hi.mul_elems(&xm, &cm)), std_hi.decode(&std_hi.mul_elems(&xs, &cs)));
+            assert_eq!(
+                m_hi.decode(&m_hi.poly_step(&xm, &cm)),
+                std_hi.decode(&std_hi.poly_step(&xs, &cs))
+            );
+            assert_eq!(
+                m_hi.decode(&m_hi.mul_elems(&xm, &cm)),
+                std_hi.decode(&std_hi.mul_elems(&xs, &cs))
+            );
             assert_eq!(m_hi.abs_diff_elems(&xm, &cm), cm.abs_diff(xm));
         }
     }
@@ -353,8 +359,14 @@ mod tests {
             let cb = BigUint::from(n_hi - 1);
             let cm = m_hi.encode(&cb);
             let cs = std_hi.encode(&cb);
-            assert_eq!(m_hi.decode(&m_hi.poly_step(&xm, &cm)), std_hi.decode(&std_hi.poly_step(&xs, &cs)));
-            assert_eq!(m_hi.decode(&m_hi.mul_elems(&xm, &cm)), std_hi.decode(&std_hi.mul_elems(&xs, &cs)));
+            assert_eq!(
+                m_hi.decode(&m_hi.poly_step(&xm, &cm)),
+                std_hi.decode(&std_hi.poly_step(&xs, &cs))
+            );
+            assert_eq!(
+                m_hi.decode(&m_hi.mul_elems(&xm, &cm)),
+                std_hi.decode(&std_hi.mul_elems(&xs, &cs))
+            );
             assert_eq!(m_hi.abs_diff_elems(&xm, &cm), cm.abs_diff(xm));
         }
     }

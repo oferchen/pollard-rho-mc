@@ -236,9 +236,12 @@ mod tests {
     #[test]
     fn resolves_strategy_modes_correctly() {
         let filter = MillerRabinFilter::new(4);
-        let simd_f = ParallelFactorizer::new(&make_params(StrategyKind::Simd, 10), &filter).unwrap();
-        let scalar_f = ParallelFactorizer::new(&make_params(StrategyKind::Scalar, 10), &filter).unwrap();
-        let auto_f = ParallelFactorizer::new(&make_params(StrategyKind::Auto, 10), &filter).unwrap();
+        let simd_f =
+            ParallelFactorizer::new(&make_params(StrategyKind::Simd, 10), &filter).unwrap();
+        let scalar_f =
+            ParallelFactorizer::new(&make_params(StrategyKind::Scalar, 10), &filter).unwrap();
+        let auto_f =
+            ParallelFactorizer::new(&make_params(StrategyKind::Auto, 10), &filter).unwrap();
 
         let small = BigUint::from(15u32);
         let wide = (BigUint::one() << 300) + BigUint::one();
@@ -261,8 +264,12 @@ mod tests {
         for strat in [StrategyKind::Simd, StrategyKind::Scalar] {
             let factorizer = ParallelFactorizer::new(&make_params(strat, 10_000), &filter).unwrap();
 
-            assert!(factorizer.find_any_divisor(&BigUint::ZERO, &SearchState::new()).is_none());
-            assert!(factorizer.find_any_divisor(&BigUint::one(), &SearchState::new()).is_none());
+            assert!(factorizer
+                .find_any_divisor(&BigUint::ZERO, &SearchState::new())
+                .is_none());
+            assert!(factorizer
+                .find_any_divisor(&BigUint::one(), &SearchState::new())
+                .is_none());
             let even_state = SearchState::new();
             assert_eq!(
                 factorizer.find_any_divisor(&BigUint::from(28u32), &even_state),
@@ -312,7 +319,8 @@ mod tests {
     #[test]
     fn collects_multi_prime_powers_of_two_and_unfactored_leaves() {
         let filter = MillerRabinFilter::new(8);
-        let factorizer = ParallelFactorizer::new(&make_params(StrategyKind::Simd, 50_000), &filter).unwrap();
+        let factorizer =
+            ParallelFactorizer::new(&make_params(StrategyKind::Simd, 50_000), &filter).unwrap();
 
         let mut empty = BTreeMap::new();
         factorizer.collect_prime_factors(BigUint::one(), &mut empty, &SearchState::new());
@@ -341,7 +349,8 @@ mod tests {
         assert_eq!(factors.get(&BigUint::from(4_294_967_291u64)), Some(&1));
 
         // Zero batch budget records composite leaf as-is
-        let zero_factorizer = ParallelFactorizer::new(&make_params(StrategyKind::Scalar, 0), &filter).unwrap();
+        let zero_factorizer =
+            ParallelFactorizer::new(&make_params(StrategyKind::Scalar, 0), &filter).unwrap();
         let mut unfactored = BTreeMap::new();
         let hard = BigUint::from(53u32 * 59);
         zero_factorizer.collect_prime_factors(hard.clone(), &mut unfactored, &SearchState::new());

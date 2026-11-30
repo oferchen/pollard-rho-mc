@@ -148,27 +148,25 @@ impl<'a, M: ModArithmetic> SimdDualLaneWalk<'a, M> {
                             state.signal_found();
                             return Some(d);
                         }
-                        GcdResult::Modulus => {
-                            loop {
-                                ys[lane] = self.arith.poly_step(&ys[lane], &c[lane]);
-                                let diff = self.arith.abs_diff_elems(&x[lane], &ys[lane]);
-                                match self.arith.gcd_with_modulus(&diff) {
-                                    GcdResult::One => {}
-                                    GcdResult::Divisor(d) => {
-                                        state.record_batches(batches);
-                                        state.signal_found();
-                                        return Some(d);
-                                    }
-                                    GcdResult::Modulus => {
-                                        c[lane] = self.arith.poly_step(&c[lane], &one);
-                                        y[lane] = self.arith.poly_step(&y[lane], &one);
-                                        x[lane] = y[lane].clone();
-                                        q[lane] = one.clone();
-                                        break;
-                                    }
+                        GcdResult::Modulus => loop {
+                            ys[lane] = self.arith.poly_step(&ys[lane], &c[lane]);
+                            let diff = self.arith.abs_diff_elems(&x[lane], &ys[lane]);
+                            match self.arith.gcd_with_modulus(&diff) {
+                                GcdResult::One => {}
+                                GcdResult::Divisor(d) => {
+                                    state.record_batches(batches);
+                                    state.signal_found();
+                                    return Some(d);
+                                }
+                                GcdResult::Modulus => {
+                                    c[lane] = self.arith.poly_step(&c[lane], &one);
+                                    y[lane] = self.arith.poly_step(&y[lane], &one);
+                                    x[lane] = y[lane].clone();
+                                    q[lane] = one.clone();
+                                    break;
                                 }
                             }
-                        }
+                        },
                     }
                 }
             }
@@ -186,7 +184,12 @@ pub struct SimdU64DualLaneWalk<'a> {
 }
 
 impl<'a> SimdU64DualLaneWalk<'a> {
-    pub fn execute(&self, c_seeds: [u64; 2], y0_seeds: [u64; 2], state: &SearchState) -> Option<BigUint> {
+    pub fn execute(
+        &self,
+        c_seeds: [u64; 2],
+        y0_seeds: [u64; 2],
+        state: &SearchState,
+    ) -> Option<BigUint> {
         let m = self.arith;
         let one = m.one();
         let mut c = [m.encode_u64(c_seeds[0]), m.encode_u64(c_seeds[1])];
@@ -324,7 +327,10 @@ mod tests {
         assert_eq!(simd_add_u64x2([10, u64::MAX], [25, 1]), [35, 0]);
         assert_eq!(simd_abs_diff_u64x2([100, 7], [25, 30]), [75, 23]);
         assert_eq!(
-            simd_mix_limbs_u32x4([0xffff_0000, 0x1234_5678, 0, u32::MAX], [0x0000_ffff, 0x1234_5678, 42, u32::MAX]),
+            simd_mix_limbs_u32x4(
+                [0xffff_0000, 0x1234_5678, 0, u32::MAX],
+                [0x0000_ffff, 0x1234_5678, 42, u32::MAX]
+            ),
             [u32::MAX, 0, 42, 0]
         );
     }
@@ -343,7 +349,9 @@ mod tests {
             batch_size: 1,
             max_batches: 10_000,
         };
-        let d = walk.execute([&c0, &c1], [&y0, &y1], &state).expect("should factor 8051");
+        let d = walk
+            .execute([&c0, &c1], [&y0, &y1], &state)
+            .expect("should factor 8051");
         assert!(d == BigUint::from(83u32) || d == BigUint::from(97u32));
 
         let state_u64 = SearchState::new();
@@ -352,7 +360,9 @@ mod tests {
             batch_size: 1,
             max_batches: 10_000,
         };
-        let d_u64 = walk_u64.execute([1, 3], [2, 5], &state_u64).expect("u64 walk should factor 8051");
+        let d_u64 = walk_u64
+            .execute([1, 3], [2, 5], &state_u64)
+            .expect("u64 walk should factor 8051");
         assert!(d_u64 == BigUint::from(83u32) || d_u64 == BigUint::from(97u32));
 
         // Overshoot GcdResult::Modulus on 15 = 3 * 5 for both generic and specialized u64 walk
@@ -362,7 +372,9 @@ mod tests {
             batch_size: 128,
             max_batches: 100,
         };
-        let d15 = walk15.execute([&c0, &c1], [&y0, &y1], &SearchState::new()).unwrap();
+        let d15 = walk15
+            .execute([&c0, &c1], [&y0, &y1], &SearchState::new())
+            .unwrap();
         assert!(d15 == BigUint::from(3u32) || d15 == BigUint::from(5u32));
 
         let monty15 = MontyU64::try_new(15).unwrap();
@@ -371,7 +383,9 @@ mod tests {
             batch_size: 128,
             max_batches: 100,
         };
-        let d15_u64 = walk15_u64.execute([1, 3], [2, 5], &SearchState::new()).unwrap();
+        let d15_u64 = walk15_u64
+            .execute([1, 3], [2, 5], &SearchState::new())
+            .unwrap();
         assert!(d15_u64 == BigUint::from(3u32) || d15_u64 == BigUint::from(5u32));
     }
 
@@ -387,15 +401,27 @@ mod tests {
         // Generic pre-abort, zero-batch, inner cap, mid-abort, and prime collision reset
         let pre_state = SearchState::new();
         pre_state.signal_found();
-        assert!(SimdDualLaneWalk { arith: &monty, batch_size: 4, max_batches: 100 }
-            .execute([&c0, &c1], [&y0, &y1], &pre_state)
-            .is_none());
-        assert!(SimdDualLaneWalk { arith: &monty, batch_size: 4, max_batches: 0 }
-            .execute([&c0, &c1], [&y0, &y1], &SearchState::new())
-            .is_none());
-        assert!(SimdDualLaneWalk { arith: &monty, batch_size: 1, max_batches: 2 }
-            .execute([&c0, &c1], [&y0, &y1], &SearchState::new())
-            .is_none());
+        assert!(SimdDualLaneWalk {
+            arith: &monty,
+            batch_size: 4,
+            max_batches: 100
+        }
+        .execute([&c0, &c1], [&y0, &y1], &pre_state)
+        .is_none());
+        assert!(SimdDualLaneWalk {
+            arith: &monty,
+            batch_size: 4,
+            max_batches: 0
+        }
+        .execute([&c0, &c1], [&y0, &y1], &SearchState::new())
+        .is_none());
+        assert!(SimdDualLaneWalk {
+            arith: &monty,
+            batch_size: 1,
+            max_batches: 2
+        }
+        .execute([&c0, &c1], [&y0, &y1], &SearchState::new())
+        .is_none());
 
         let mid_state = SearchState::new();
         let abort_arith = AbortAfterSteps {
@@ -405,27 +431,51 @@ mod tests {
             abort_at: 10,
         };
         assert_eq!(abort_arith.decode(&abort_arith.one()), BigUint::from(1u32));
-        assert!(SimdDualLaneWalk { arith: &abort_arith, batch_size: 1, max_batches: 100 }
-            .execute([&c0, &c1], [&y0, &y1], &mid_state)
-            .is_none());
+        assert!(SimdDualLaneWalk {
+            arith: &abort_arith,
+            batch_size: 1,
+            max_batches: 100
+        }
+        .execute([&c0, &c1], [&y0, &y1], &mid_state)
+        .is_none());
 
         let prime_ctx = MontyU64::try_new(17).unwrap();
-        assert!(SimdDualLaneWalk { arith: &prime_ctx, batch_size: 32, max_batches: 4 }
-            .execute([&c0, &c1], [&y0, &y1], &SearchState::new())
-            .is_none());
+        assert!(SimdDualLaneWalk {
+            arith: &prime_ctx,
+            batch_size: 32,
+            max_batches: 4
+        }
+        .execute([&c0, &c1], [&y0, &y1], &SearchState::new())
+        .is_none());
 
         // Specialized u64 walk: pre-abort, zero-batch, inner cap, and prime collision reset
-        assert!(SimdU64DualLaneWalk { arith: &monty, batch_size: 4, max_batches: 100 }
-            .execute([1, 3], [2, 5], &pre_state)
-            .is_none());
-        assert!(SimdU64DualLaneWalk { arith: &monty, batch_size: 4, max_batches: 0 }
-            .execute([1, 3], [2, 5], &SearchState::new())
-            .is_none());
-        assert!(SimdU64DualLaneWalk { arith: &monty, batch_size: 1, max_batches: 2 }
-            .execute([1, 3], [2, 5], &SearchState::new())
-            .is_none());
-        assert!(SimdU64DualLaneWalk { arith: &prime_ctx, batch_size: 32, max_batches: 4 }
-            .execute([1, 3], [2, 5], &SearchState::new())
-            .is_none());
+        assert!(SimdU64DualLaneWalk {
+            arith: &monty,
+            batch_size: 4,
+            max_batches: 100
+        }
+        .execute([1, 3], [2, 5], &pre_state)
+        .is_none());
+        assert!(SimdU64DualLaneWalk {
+            arith: &monty,
+            batch_size: 4,
+            max_batches: 0
+        }
+        .execute([1, 3], [2, 5], &SearchState::new())
+        .is_none());
+        assert!(SimdU64DualLaneWalk {
+            arith: &monty,
+            batch_size: 1,
+            max_batches: 2
+        }
+        .execute([1, 3], [2, 5], &SearchState::new())
+        .is_none());
+        assert!(SimdU64DualLaneWalk {
+            arith: &prime_ctx,
+            batch_size: 32,
+            max_batches: 4
+        }
+        .execute([1, 3], [2, 5], &SearchState::new())
+        .is_none());
     }
 }

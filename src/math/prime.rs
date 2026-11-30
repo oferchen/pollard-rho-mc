@@ -53,7 +53,7 @@ impl MillerRabinFilter {
             if val == p {
                 return true;
             }
-            if val % p == 0 {
+            if val.is_multiple_of(p) {
                 return false;
             }
         }
@@ -78,7 +78,13 @@ impl MillerRabinFilter {
     }
 
     #[inline]
-    fn check_witness_big(a: &BigUint, d: &BigUint, s: u32, n: &BigUint, n_minus_1: &BigUint) -> bool {
+    fn check_witness_big(
+        a: &BigUint,
+        d: &BigUint,
+        s: u32,
+        n: &BigUint,
+        n_minus_1: &BigUint,
+    ) -> bool {
         let one = BigUint::one();
         let mut x = a.modpow(d, n);
         if x == one || x == *n_minus_1 {
@@ -160,7 +166,7 @@ mod tests {
         // Zero, one, small primes, even numbers
         assert!(!filter.is_prime(&BigUint::ZERO));
         assert!(!filter.is_prime(&BigUint::one()));
-        assert!(! MillerRabinFilter::is_prime_u64(0));
+        assert!(!MillerRabinFilter::is_prime_u64(0));
         assert!(filter.is_prime(&BigUint::from(2u32)));
         assert!(filter.is_prime(&BigUint::from(3u32)));
         assert!(!filter.is_prime(&BigUint::from(4u32)));
@@ -177,7 +183,16 @@ mod tests {
         assert!(filter.is_prime(&BigUint::from(23_971u64)));
 
         // 64-bit primes & composites requiring multi-round squaring (s > 1)
-        for p in [53u64, 97, 193, 257, 65_537, 4_294_967_279, 4_294_967_291, u64::MAX - 58] {
+        for p in [
+            53u64,
+            97,
+            193,
+            257,
+            65_537,
+            4_294_967_279,
+            4_294_967_291,
+            u64::MAX - 58,
+        ] {
             assert!(filter.is_prime(&BigUint::from(p)));
         }
         assert!(!filter.is_prime(&BigUint::from(53u64 * 53)));
@@ -185,7 +200,9 @@ mod tests {
 
         // > 64-bit even, small-prime multiple, large composite (factors > 47, s > 1), and Mersenne prime 2^89 - 1
         assert!(!filter.is_prime(&(BigUint::one() << 80)));
-        assert!(!filter.is_prime(&(((BigUint::one() << 70) + BigUint::one()) * BigUint::from(5u32))));
+        assert!(
+            !filter.is_prime(&(((BigUint::one() << 70) + BigUint::one()) * BigUint::from(5u32)))
+        );
 
         let mersenne_89 = (BigUint::one() << 89) - BigUint::one();
         assert!(filter.is_prime(&mersenne_89));

@@ -175,3 +175,114 @@ Flags:
             .to_string()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse_slice(args: &[&str]) -> Result<SearchParams, String> {
+        SearchParams::parse(args.iter().map(|s| (*s).to_string()))
+    }
+
+    #[test]
+    fn parses_strategy_kind_and_output_format() {
+        assert_eq!(StrategyKind::parse("auto").unwrap(), StrategyKind::Auto);
+        assert_eq!(StrategyKind::parse("SCALAR").unwrap(), StrategyKind::Scalar);
+        assert_eq!(StrategyKind::parse("Simd").unwrap(), StrategyKind::Simd);
+        assert!(StrategyKind::parse("gpu").is_err());
+
+        assert_eq!(StrategyKind::Auto.as_str(), "auto");
+        assert_eq!(StrategyKind::Scalar.as_str(), "scalar");
+        assert_eq!(StrategyKind::Simd.as_str(), "simd");
+
+        assert_eq!(OutputFormat::parse("text").unwrap(), OutputFormat::Text);
+        assert_eq!(OutputFormat::parse("CSV").unwrap(), OutputFormat::Csv);
+        assert!(OutputFormat::parse("json").is_err());
+    }
+
+    #[test]
+    fn parses_defaults_and_explicit_options() {
+        let defaults = parse_slice(&["bin", "--challenge", "12345"]).unwrap();
+        assert_eq!(defaults.bits, None);
+        assert_eq!(defaults.challenge, "12345");
+        assert!(defaults.workers >= 1);
+        assert_eq!(defaults.batch_size, 128);
+        assert_eq!(defaults.max_batches_per_worker, 250_000);
+        assert_eq!(defaults.strategy, StrategyKind::Auto);
+        assert_eq!(defaults.seed, 0x517c_c1b7_2722_0a95);
+        assert_eq!(defaults.format, OutputFormat::Text);
+
+        let custom = parse_slice(&[
+            "bin",
+            "--bits",
+            "64",
+            "--challenge",
+            "0xff",
+            "--workers",
+            "4",
+            "--batch-size",
+            "256",
+            "--max-batches",
+            "500",
+            "--strategy",
+            "scalar",
+            "--seed",
+            "0x1234",
+            "--format",
+            "csv",
+        ])
+        .unwrap();
+        assert_eq!(custom.bits, Some(64));
+        assert_eq!(custom.challenge, "0xff");
+        assert_eq!(custom.workers, 4);
+        assert_eq!(custom.batch_size, 256);
+        assert_eq!(custom.max_batches_per_worker, 500);
+        assert_eq!(custom.strategy, StrategyKind::Scalar);
+        assert_eq!(custom.seed, 0x1234);
+        assert_eq!(custom.format, OutputFormat::Csv);
+
+        let upper_hex = parse_slice(&["bin", "--challenge", "15", "--seed", "0XABCD"]).unwrap();
+        assert_eq!(upper_hex.seed, 0xabcd);
+
+        let dec_seed = parse_slice(&["bin", "--challenge", "15", "--seed", "98765"]).unwrap();
+        assert_eq!(dec_seed.seed, 98_765);
+    }
+
+    #[test]
+    fn rejects_missing_or_invalid_arguments_and_renders_help() {
+        let cases: &[(&[&str], &str)] = &[
+            (&["bin"], "missing required --challenge"),
+            (&["bin", "--help"], "Usage:"),
+            (&["bin", "-h"], "Usage:"),
+            (&["bin", "--bogus"], "unknown flag '--bogus'"),
+            (&["bin", "--bits"], "--bits requires an integer"),
+            (&["bin", "--bits", "abc"], "invalid --bits: 'abc'"),
+            (&["bin", "--bits", "0"], "--bits must be >= 1"),
+            (&["bin", "--challenge"], "--challenge requires a non-empty value"),
+            (&["bin", "--challenge", ""], "--challenge cannot be empty"),
+            (&["bin", "--workers"], "--workers requires an integer"),
+            (&["bin", "--workers", "abc"], "invalid --workers: 'abc'"),
+            (&["bin", "--workers", "0"], "--workers must be >= 1"),
+            (&["bin", "--batch-size"], "--batch-size requires an integer"),
+            (&["bin", "--batch-size", "abc"], "invalid --batch-size: 'abc'"),
+            (&["bin", "--batch-size", "0"], "--batch-size must be >= 1"),
+            (&["bin", "--max-batches"], "--max-batches requires an integer"),
+            (&["bin", "--max-batches", "abc"], "invalid --max-batches: 'abc'"),
+            (&["bin", "--strategy"], "--strategy requires a value"),
+            (&["bin", "--strategy", "bad"], "invalid --strategy 'bad'"),
+            (&["bin", "--seed"], "--seed requires a u64 value"),
+            (&["bin", "--seed", "0xZZ"], "invalid hex --seed: '0xZZ'"),
+            (&["bin", "--seed", "xyz"], "invalid --seed: 'xyz'"),
+            (&["bin", "--format"], "--format requires a value"),
+            (&["bin", "--format", "xml"], "invalid --format 'xml'"),
+        ];
+
+        for (argv, expected_substr) in cases {
+            let err = parse_slice(argv).expect_err(&format!("expected failure for {argv:?}"));
+            assert!(
+                err.contains(expected_substr),
+                "error '{err}' did not contain '{expected_substr}'"
+            );
+        }
+    }
+}

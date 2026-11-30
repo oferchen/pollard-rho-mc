@@ -86,3 +86,7 @@ Cargo.lock
 
 # End of https://www.toptal.com/developers/gitignore/api/rust,linux,macos,visualstudiocode
 
+/target
+.DS_Store
+bench.csv
+bench_summary.csv

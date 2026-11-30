@@ -69,8 +69,6 @@ impl PrimeFilter for MillerRabinFilter {
             s += 1;
         }
 
-        // First 12 primes are proven deterministic for all integers < 2^64 (and up to ~2^82),
-        // catching small composites like 923 = 13 * 71 with zero false positives.
         const DETERMINISTIC_BASES: [u32; 12] = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37];
         for &base in &DETERMINISTIC_BASES {
             let a = BigUint::from(base);
@@ -82,7 +80,6 @@ impl PrimeFilter for MillerRabinFilter {
             }
         }
 
-        // For inputs > 64 bits, run additional seeded Miller-Rabin rounds.
         if n.bits() > 64 && self.extra_rounds > 0 {
             let span = n - &BigUint::from(4u32);
             let mut seed = 0x9e37_79b9_7f4a_7c15_u64;
@@ -106,8 +103,8 @@ mod tests {
     #[test]
     fn rejects_small_odd_composites() {
         let filter = MillerRabinFilter::new(16);
-        assert!(!filter.is_prime(&BigUint::from(923u32))); // 13 * 71
-        assert!(!filter.is_prime(&BigUint::from(561u32))); // Carmichael number
+        assert!(!filter.is_prime(&BigUint::from(923u32)));
+        assert!(!filter.is_prime(&BigUint::from(561u32)));
         assert!(filter.is_prime(&BigUint::from(4_294_967_291u64)));
         assert!(filter.is_prime(&BigUint::from(4_294_967_279u64)));
     }

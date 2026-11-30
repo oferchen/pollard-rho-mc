@@ -17,6 +17,7 @@ pub struct ParallelFactorizer<'f, F: PrimeFilter + Sync> {
     batch_size: u64,
     max_batches_per_worker: u64,
     strategy: StrategyKind,
+    seed: u64,
     prime_filter: &'f F,
     pool: rayon::ThreadPool,
 }
@@ -33,9 +34,18 @@ impl<'f, F: PrimeFilter + Sync> ParallelFactorizer<'f, F> {
             batch_size: params.batch_size,
             max_batches_per_worker: params.max_batches_per_worker,
             strategy: params.strategy,
+            seed: params.seed,
             prime_filter,
             pool,
         })
+    }
+
+    pub fn resolves_to_simd(&self, n: &BigUint) -> bool {
+        match self.strategy {
+            StrategyKind::Simd => true,
+            StrategyKind::Scalar => false,
+            StrategyKind::Auto => cfg!(target_arch = "aarch64") || n.bits() <= 256,
+        }
     }
 
     fn execute_with_arith<M: ModArithmetic<Elem = BigUint>>(
@@ -44,17 +54,13 @@ impl<'f, F: PrimeFilter + Sync> ParallelFactorizer<'f, F> {
         arith: &M,
         state: &SearchState,
     ) -> Option<BigUint> {
-        let use_simd = match self.strategy {
-            StrategyKind::Simd => true,
-            StrategyKind::Scalar => false,
-            StrategyKind::Auto => cfg!(target_arch = "aarch64") || n.bits() <= 256,
-        };
-
+        let use_simd = self.resolves_to_simd(n);
+        let base_seed = self.seed;
         let worker_ids: Vec<usize> = (0..self.workers).collect();
+
         self.pool.install(|| {
             worker_ids.into_par_iter().find_map_first(|wid| {
-                let mut rng = 0x517c_c1b7_2722_0a95_u64
-                    .wrapping_add((wid as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15));
+                let mut rng = base_seed.wrapping_add((wid as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15));
 
                 if use_simd {
                     let walk = SimdDualLaneWalk {
@@ -74,7 +80,7 @@ impl<'f, F: PrimeFilter + Sync> ParallelFactorizer<'f, F> {
                     let y0 = BigUint::from(splitmix64(&mut rng) | 2);
                     let y1 = BigUint::from(splitmix64(&mut rng) | 2);
 
-                    walk.execute([c0, c1], [y0, y1], state)
+                    walk.execute([&c0, &c1], [&y0, &y1], state)
                 } else {
                     let walk = BrentRhoWalk {
                         n,
@@ -84,7 +90,7 @@ impl<'f, F: PrimeFilter + Sync> ParallelFactorizer<'f, F> {
                     };
                     let c_seed = BigUint::from(splitmix64(&mut rng) | 1);
                     let y0_seed = BigUint::from(splitmix64(&mut rng) | 2);
-                    walk.execute(c_seed, y0_seed, state)
+                    walk.execute(&c_seed, &y0_seed, state)
                 }
             })
         })

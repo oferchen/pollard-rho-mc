@@ -54,16 +54,16 @@ pub struct SimdDualLaneWalk<'a, M: ModArithmetic<Elem = BigUint>> {
 impl<'a, M: ModArithmetic<Elem = BigUint>> SimdDualLaneWalk<'a, M> {
     pub fn execute(
         &self,
-        c_seeds: [BigUint; 2],
-        y0_seeds: [BigUint; 2],
+        c_seeds: [&BigUint; 2],
+        y0_seeds: [&BigUint; 2],
         state: &SearchState,
     ) -> Option<BigUint> {
         let one = BigUint::one();
         let n = self.n;
-        let c = [self.arith.encode(&c_seeds[0]), self.arith.encode(&c_seeds[1])];
+        let c = [self.arith.encode(c_seeds[0]), self.arith.encode(c_seeds[1])];
         let mut y = [
-            self.arith.encode(&y0_seeds[0]),
-            self.arith.encode(&y0_seeds[1]),
+            self.arith.encode(y0_seeds[0]),
+            self.arith.encode(y0_seeds[1]),
         ];
         let mut x = [y[0].clone(), y[1].clone()];
         let mut ys = [y[0].clone(), y[1].clone()];
@@ -110,7 +110,6 @@ impl<'a, M: ModArithmetic<Elem = BigUint>> SimdDualLaneWalk<'a, M> {
 
                 step_lanes = simd_add_u64x2(step_lanes, [lim, lim]);
                 batches += 1;
-                let _ = step_lanes;
 
                 for lane in 0..2 {
                     let mut g = gcd_big(self.arith.decode(&q[lane]), n.clone());

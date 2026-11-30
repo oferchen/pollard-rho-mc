@@ -13,11 +13,11 @@ pub struct BrentRhoWalk<'a, M: ModArithmetic<Elem = BigUint>> {
 }
 
 impl<'a, M: ModArithmetic<Elem = BigUint>> BrentRhoWalk<'a, M> {
-    pub fn execute(&self, c_seed: BigUint, y0_seed: BigUint, state: &SearchState) -> Option<BigUint> {
+    pub fn execute(&self, c_seed: &BigUint, y0_seed: &BigUint, state: &SearchState) -> Option<BigUint> {
         let one = BigUint::one();
         let n = self.n;
-        let c = self.arith.encode(&c_seed);
-        let mut y = self.arith.encode(&y0_seed);
+        let c = self.arith.encode(c_seed);
+        let mut y = self.arith.encode(y0_seed);
 
         let mut g = BigUint::one();
         let mut r: u64 = 1;

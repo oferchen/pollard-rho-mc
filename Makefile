@@ -31,7 +31,7 @@ test:
 
 bench: release
 	@for strat in scalar simd; do \
-		for b in 64 128 256 512; do \
+		for b in 64 128 256 512 1024 2048; do \
 			echo "=== Benchmarking strategy=$$strat batch-size=$$b ==="; \
 			./target/release/pollard-rho-mc \
 				--challenge "18446744026572825289" \
